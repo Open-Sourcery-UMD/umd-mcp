@@ -6,6 +6,10 @@
   "type": "module",
   "license": "MIT",
   "author": "Aviv Keller <me@aviv.sh>",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Open-Sourcery-UMD/umd-mcp.git"
+  },
   "bin": {
     "umd-mcp": "./dist/index.js"
   },
