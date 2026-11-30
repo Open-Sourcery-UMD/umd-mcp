@@ -21,6 +21,7 @@ import { RecWell } from './recwell/index.js';
 import { Reports } from './reports/index.js';
 import { Senate } from './senate/index.js';
 import { Shibboleth } from './shibboleth/index.js';
+import { SubmitServer } from './submit-server/index.js';
 import { TerpLink } from './terplink/index.js';
 import { StudentPortal } from './testudo/portal/index.js';
 import { ScheduleOfClasses } from './testudo/soc/index.js';
@@ -51,6 +52,7 @@ export function createIntegrations(): Integration[] {
     new RecWell(),
     new Reports(),
     new Senate(),
+    new SubmitServer(),
     new TerpLink(),
     new ScheduleOfClasses(),
     new StudentPortal(),

@@ -312,6 +312,15 @@ and the rest work anonymously.
 | `senate_get_committee_meetings`          | A University Senate standing committee's meeting dates and times for an academic year, with the agendas posted for each.                                                                                       |
 | `senate_get_meetings`                    | The University Senate meeting schedule for an academic year with the agenda, materials, slides and minutes posted for each meeting, and the years the archive covers.                                          |
 
+### submit-server (login)
+
+| Tool                           | Description                                                                                                   |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------- |
+| `submit_server_list_courses`   | The courses the signed-in student is registered in on the CS Submit Server (submit.cs.umd.edu) this semester. |
+| `submit_server_list_projects`  | A course's projects on the CS Submit Server, with the student's latest submission to each.                    |
+| `submit_server_get_project`    | One CS Submit Server project with the student's submissions to it.                                            |
+| `submit_server_get_submission` | One of the student's CS Submit Server submissions with its build and test results.                            |
+
 ### terplink
 
 | Tool                                    | Description                                                                                                                                                    |
