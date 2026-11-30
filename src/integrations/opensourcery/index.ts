@@ -1,7 +1,8 @@
 import { z } from 'zod';
+import { getText } from '../../lib/http.js';
 import { Integration, tool } from '../base.js';
 import {
-  clubInfo,
+  parseClubInfo,
   toEvent,
   toProjectOverview,
   toRepository,
@@ -27,12 +28,12 @@ export class OpenSourcery extends Integration {
   @tool({
     title: 'Get Open Sourcery club info',
     description:
-      'Public contact and links for Open Sourcery, UMD open-source development club (website, GitHub org, Discord, email, Instagram, LinkedIn). No login needed.',
+      'Contact and links for Open Sourcery, the UMD open-source development club (website, GitHub org, Discord, email, Instagram, LinkedIn), read from opensourcery.umd.edu. No login needed.',
     input: {},
     output: clubInfoSchema.shape,
   })
-  get_club_info(): Promise<ClubInfo> {
-    return Promise.resolve(clubInfo());
+  async get_club_info(): Promise<ClubInfo> {
+    return parseClubInfo(await getText(SITE, '', {}, this.fetcher));
   }
 
   @tool({

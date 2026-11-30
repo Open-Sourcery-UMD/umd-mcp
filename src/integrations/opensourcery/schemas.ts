@@ -73,14 +73,32 @@ export const projectOverviewSchema = z.object({
 });
 
 export const clubInfoSchema = z.object({
-  name: z.string().describe('Club name'),
-  description: z.string().describe('One-line description of Open Sourcery'),
+  name: z.string().describe('Club name from the homepage title'),
+  description: z
+    .string()
+    .nullable()
+    .describe('One-line description from the homepage; null when the page has none'),
   website: z.string().describe('Public club website'),
-  github_org: z.string().describe('GitHub organization URL'),
-  email: z.string().describe('Public contact email'),
-  discord: z.string().describe('Public Discord invite URL'),
-  instagram: z.string().describe('Public Instagram URL'),
-  linkedin: z.string().describe('Public LinkedIn company URL'),
+  github_org: z
+    .string()
+    .nullable()
+    .describe('GitHub organization URL; null when the homepage does not link one'),
+  email: z
+    .string()
+    .nullable()
+    .describe('Public contact email; null when the homepage does not list one'),
+  discord: z
+    .string()
+    .nullable()
+    .describe('Public Discord invite URL; null when the homepage does not link one'),
+  instagram: z
+    .string()
+    .nullable()
+    .describe('Public Instagram URL; null when the homepage does not link one'),
+  linkedin: z
+    .string()
+    .nullable()
+    .describe('Public LinkedIn company URL; null when the homepage does not link one'),
 });
 
 export type Event = z.infer<typeof eventSchema>;

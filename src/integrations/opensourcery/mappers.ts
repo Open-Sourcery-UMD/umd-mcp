@@ -1,3 +1,5 @@
+import * as cheerio from 'cheerio';
+import { textOrNull } from '../../lib/scrape.js';
 import { prose, trimmed } from '../../lib/text.js';
 import {
   GITHUB_ORG,
@@ -116,15 +118,23 @@ export function toProjectOverview(raw: RawProjectOverview): ProjectOverview {
   };
 }
 
-export function clubInfo(): ClubInfo {
+function linkTo($: cheerio.CheerioAPI, label: string): string | null {
+  return trimmed($(`a[aria-label="${label}"]`).first().attr('href'));
+}
+
+export function parseClubInfo(html: string): ClubInfo {
+  const $ = cheerio.load(html);
+  const name = textOrNull($('title').first());
+  if (name === null) throw new Error(`${SITE} did not return a page with a title`);
+  const email = linkTo($, 'Email');
   return {
-    name: 'Open Sourcery',
-    description: 'An open-source development club at the University of Maryland, College Park',
+    name,
+    description: trimmed($('meta[name="description"]').attr('content')),
     website: SITE,
-    github_org: `https://github.com/${GITHUB_ORG}`,
-    email: 'umdopensourcery@gmail.com',
-    discord: 'https://discord.com/invite/BWvbpgskZT',
-    instagram: 'https://www.instagram.com/umdopensourcery/',
-    linkedin: 'https://www.linkedin.com/company/Open-Sourcery-UMD/',
+    github_org: linkTo($, 'Github'),
+    email: email?.replace(/^mailto:/i, '') ?? null,
+    discord: linkTo($, 'Discord'),
+    instagram: linkTo($, 'Instagram'),
+    linkedin: linkTo($, 'LinkedIn'),
   };
 }
