@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.0.3](https://github.com/Open-Sourcery-UMD/umd-mcp/compare/v0.0.2...v0.0.3) (2026-11-30)
+
+
+### Features
+
+* cs submit server ([#58](https://github.com/Open-Sourcery-UMD/umd-mcp/issues/58)) ([88ba508](https://github.com/Open-Sourcery-UMD/umd-mcp/commit/88ba508e4c92942cce35cfdb1284a249440bcb23))
+
 ## [0.0.2](https://github.com/Open-Sourcery-UMD/umd-mcp/compare/v0.0.1...v0.0.2) (2026-11-22)
 
 
