@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clubInfo, toEvent, toProjectOverview, toRepository } from './mappers.js';
+import { parseClubInfo, toEvent, toProjectOverview, toRepository } from './mappers.js';
 
 describe('toEvent', () => {
   it('maps a timed calendar event', () => {
@@ -102,9 +102,30 @@ describe('toProjectOverview', () => {
   });
 });
 
-describe('clubInfo', () => {
-  it('returns the public club links from opensourcery.umd.edu', () => {
-    expect(clubInfo().website).toBe('https://opensourcery.umd.edu');
-    expect(clubInfo().github_org).toBe('https://github.com/Open-Sourcery-UMD');
+describe('parseClubInfo', () => {
+  const html = `<html><head><title>Open Sourcery</title>
+    <meta name="description" content="An open-source development club at UMD"/></head>
+    <body>
+      <a aria-label="Email" href="mailto:club@example.com"></a>
+      <a aria-label="Discord" href="https://discord.com/invite/abc"></a>
+      <a aria-label="Github" href="https://github.com/open-sourcery-umd"></a>
+      <a aria-label="LinkedIn" href="https://www.linkedin.com/company/example/"></a>
+    </body></html>`;
+
+  it('reads the club details from the homepage', () => {
+    expect(parseClubInfo(html)).toEqual({
+      name: 'Open Sourcery',
+      description: 'An open-source development club at UMD',
+      website: 'https://opensourcery.umd.edu',
+      github_org: 'https://github.com/open-sourcery-umd',
+      email: 'club@example.com',
+      discord: 'https://discord.com/invite/abc',
+      instagram: null,
+      linkedin: 'https://www.linkedin.com/company/example/',
+    });
+  });
+
+  it('throws when the page has no title', () => {
+    expect(() => parseClubInfo('<html><body></body></html>')).toThrow();
   });
 });
