@@ -392,6 +392,44 @@ export const conversationDetailSchema = conversationSchema.extend({
   messages: z.array(messageSchema).describe('Messages, newest first as Canvas orders them'),
 });
 
+/** One assignment group's part of a grade calculation (`elms_calculate_grade`). */
+export const gradeGroupSchema = z.object({
+  name: z.string().describe('Assignment group name'),
+  weight: z.number().nullable().describe('Percentage of the course grade; null when unweighted'),
+  average: z
+    .number()
+    .nullable()
+    .describe('Percentage score (0–100) on graded work in this group; null when nothing is graded'),
+  remaining_weight: z
+    .number()
+    .nullable()
+    .describe(
+      'Percentage of the course grade still to be earned in this group; null when unweighted',
+    ),
+  possible: z.number().describe('Maximum points on graded work in this group'),
+  earned: z.number().describe('Points earned on graded work in this group'),
+});
+/** A course grade broken down by assignment group, with the average needed to reach a target. */
+export const gradeCalculationSchema = z.object({
+  course_id: canvasId.describe('Canvas course id'),
+  target_grade: z
+    .number()
+    .nullable()
+    .describe('Target grade (0–100) the calculation aimed for; null when none was given'),
+  weighted: z.boolean().describe('Whether the course weights assignment groups'),
+  current_grade: z
+    .number()
+    .nullable()
+    .describe('Current weighted grade (0–100) from graded work; null when nothing is graded'),
+  needed_average: z
+    .number()
+    .nullable()
+    .describe(
+      'Average score (0–100) needed on the remaining work to reach the target; above 100 means the target is out of reach; below 0 means it is already secured even with zeros on the rest; null when no target grade is given or no work remains. In a weighted course, only groups that exist in ELMS count, scaled the way Canvas scales the current grade',
+    ),
+  groups: z.array(gradeGroupSchema).describe('One per assignment group in the course'),
+});
+
 export type CourseState = z.infer<typeof courseState>;
 export type AssignmentBucket = NonNullable<z.infer<typeof assignmentBucket>>;
 export type ConversationScope = z.infer<typeof conversationScope>;
@@ -412,3 +450,5 @@ export type ActivityItem = z.infer<typeof activityItemSchema>;
 export type Conversation = z.infer<typeof conversationSchema>;
 export type Message = z.infer<typeof messageSchema>;
 export type ConversationDetail = z.infer<typeof conversationDetailSchema>;
+export type GradeGroup = z.infer<typeof gradeGroupSchema>;
+export type GradeCalculation = z.infer<typeof gradeCalculationSchema>;
