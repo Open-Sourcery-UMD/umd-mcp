@@ -10,6 +10,7 @@ import {
   type RawActivity,
   type RawAnnouncement,
   type RawAssignment,
+  type RawAssignmentGroup,
   type RawConversation,
   type RawCourse,
   type RawEnrollment,
@@ -22,13 +23,16 @@ import {
   type RawTodo,
   type RawUser,
   hasTodoItem,
+  round2,
   SITE,
+  sumGroup,
   toActivityItem,
   toAnnouncement,
   toAssignment,
   toConversation,
   toCourse,
   toEnrollment,
+  toGradeGroup,
   toMessages,
   toModule,
   toPlannerItem,
@@ -63,6 +67,8 @@ import {
   courseState,
   type Enrollment,
   enrollmentSchema,
+  type GradeCalculation,
+  gradeCalculationSchema,
   type Module,
   moduleSchema,
   type PlannerItem,
@@ -440,5 +446,88 @@ export class Elms extends Integration {
       auto_mark_as_read: 'false',
     });
     return { ...toConversation(raw), messages: toMessages(raw) };
+  }
+  @tool({
+    title: 'Calculate an ELMS course grade',
+    description:
+      "The signed-in student's grade in one ELMS (Canvas) course, broken down by assignment group, and the average needed on the remaining work to reach a target grade. Requires login.",
+    input: {
+      course_id: courseIdInput,
+      target_grade: z.number().min(0).max(100).describe('Target grade as a percentage').optional(),
+    },
+    output: gradeCalculationSchema.shape,
+  })
+  async calculate_grade({
+    course_id,
+    target_grade,
+  }: {
+    course_id: number;
+    target_grade?: number | undefined;
+  }): Promise<GradeCalculation> {
+    const [course, rawGroups] = await Promise.all([
+      this.json<RawCourse>(`courses/${course_id}`, { 'include[]': ['total_scores'] }),
+      this.list<RawAssignmentGroup>(`courses/${course_id}/assignment_groups`, {
+        'include[]': ['assignments', 'submission'],
+      }),
+    ]);
+    const weighted = course.apply_assignment_group_weights ?? false;
+    const groups = rawGroups.map((g) => toGradeGroup(g, weighted));
+    const current_grade = course.enrollments?.[0]?.computed_current_score ?? null;
+    let needed_average: number | null = null;
+    let earned = 0;
+    let possible = 0;
+    let remaining = 0;
+    // Unweighted course: every point counts the same, so add the points up across all groups.
+    // needed points = target% of all points (graded + remaining) - points already earned
+    // needed_average = needed points / remaining points, as a percentage
+    // Above 100 means the target is out of reach; below 0 means it is already secured even with
+    // zeros on the remaining work. Both are kept as they are, so the caller can tell by how much.
+    if (target_grade != null && !weighted) {
+      for (const rawg of rawGroups) {
+        const g = sumGroup(rawg);
+        earned += g.earned;
+        possible += g.possible;
+        remaining += g.remaining;
+      }
+      if (remaining !== 0) {
+        needed_average =
+          (((target_grade / 100) * (possible + remaining) - earned) / remaining) * 100;
+        needed_average = round2(needed_average);
+      }
+    } else if (target_grade != null && weighted) {
+      // Weighted course: a point is worth a different share of the grade in each group, so
+      // work in percentage points of the course grade instead of raw points.
+      // earned_weight: course-grade points already locked in from graded work
+      // remaining_weight: course-grade points still open on ungraded work
+      // target = earned_weight + remaining_weight * x, solved for x (the needed average)
+      let remaining_weight = 0;
+      let earned_weight = 0;
+      // Sum of the weights of the groups that have work in ELMS. Groups the instructor has not
+      // created yet (e.g. a final exam) are missing, so the target is scaled to this total,
+      // the same way Canvas scales current_grade.
+      let total_weight = 0;
+      for (const rawg of rawGroups) {
+        const g = sumGroup(rawg);
+        // A group with no assignments has nothing to earn; skip it (also avoids dividing by 0).
+        if (g.possible + g.remaining === 0) continue;
+        earned_weight += (g.earned * (rawg.group_weight ?? 0)) / (g.possible + g.remaining);
+        remaining_weight += (g.remaining * (rawg.group_weight ?? 0)) / (g.possible + g.remaining);
+        total_weight += rawg.group_weight ?? 0;
+      }
+      // No ungraded work left means there is nothing to aim for, so needed_average stays null.
+      if (remaining_weight !== 0) {
+        needed_average =
+          (((target_grade * total_weight) / 100 - earned_weight) / remaining_weight) * 100;
+        needed_average = round2(needed_average);
+      }
+    }
+    return {
+      course_id: course_id,
+      target_grade: target_grade ?? null,
+      weighted: weighted,
+      current_grade: current_grade,
+      needed_average: needed_average,
+      groups: groups,
+    };
   }
 }
