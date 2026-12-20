@@ -16,6 +16,7 @@ import {
   EVENT_TYPES,
   type Grades,
   GRADING_TYPES,
+  type GradeGroup,
   type Message,
   type Module,
   MODULE_ITEM_TYPES,
@@ -75,6 +76,7 @@ export type RawCourse = {
   teachers?: { id: number; display_name?: string; pronouns?: string | null }[];
   enrollments?: RawEnrollment[];
   hide_final_grades?: boolean;
+  apply_assignment_group_weights?: boolean;
   syllabus_body?: string | null;
 };
 
@@ -116,6 +118,7 @@ export type RawAssignment = {
   is_quiz_assignment?: boolean;
   html_url?: string;
   submission?: RawSubmission | null;
+  omit_from_final_grade?: boolean;
 };
 
 export type RawModule = {
@@ -232,6 +235,16 @@ export type RawConversation = {
     created_at?: string | null;
     attachments?: { display_name?: string; filename?: string; url?: string | null }[];
   }[];
+};
+
+/** An assignment group from `courses/:id/assignment_groups`, with its assignments and submissions. */
+export type RawAssignmentGroup = {
+  id: number;
+  name?: string;
+  position?: number;
+  /** Percentage of the course grade; only counts when the course weights its groups. */
+  group_weight?: number | null;
+  assignments?: RawAssignment[];
 };
 
 /** The numeric course id out of a context code like "course_12345". */
@@ -495,4 +508,60 @@ export function toMessages(raw: RawConversation): Message[] {
       url: trimmed(attachment.url),
     })),
   }));
+}
+
+/** Rounds to 2 decimal places, to drop floating-point noise like 50.999999999999964. */
+export function round2(value: number): number {
+  return Math.round(value * 100) / 100;
+}
+
+/**
+ * Point totals for one assignment group, skipping excused assignments and ones left out of the
+ * final grade.
+ * - earned: points the student earned on graded assignments
+ * - possible: maximum points on graded assignments
+ * - remaining: maximum points on assignments not graded yet
+ * The group's full total is possible + remaining.
+ */
+export function sumGroup(raw: RawAssignmentGroup) {
+  let earned = 0,
+    possible = 0,
+    remaining = 0;
+  for (const assignment of raw.assignments ?? []) {
+    if (assignment.submission?.excused || assignment.omit_from_final_grade) continue;
+    if (typeof assignment?.points_possible === 'number') {
+      if (typeof assignment.submission?.score === 'number') {
+        earned += assignment.submission?.score;
+        possible += assignment?.points_possible;
+      } else {
+        remaining += assignment?.points_possible;
+      }
+    }
+  }
+  return { earned, possible, remaining };
+}
+
+/**
+ * One group's row in a grade calculation. weight and remaining_weight are null when the course
+ * does not weight its groups. remaining_weight is the share of the course grade still open in
+ * this group: weight × remaining ÷ (possible + remaining).
+ */
+export function toGradeGroup(raw: RawAssignmentGroup, weighted: boolean): GradeGroup {
+  const { earned, possible, remaining } = sumGroup(raw);
+  const weight = weighted ? (raw.group_weight ?? 0) : null;
+  let average = possible > 0 ? (earned / possible) * 100 : null;
+  if (average !== null) average = round2(average);
+  let remaining_weight =
+    weight !== null && possible + remaining !== 0
+      ? weight * (remaining / (possible + remaining))
+      : null;
+  if (remaining_weight !== null) remaining_weight = round2(remaining_weight);
+  return {
+    name: raw.name ?? '',
+    weight,
+    earned,
+    possible,
+    average,
+    remaining_weight,
+  };
 }

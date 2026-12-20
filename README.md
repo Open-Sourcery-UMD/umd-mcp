@@ -183,6 +183,7 @@ and the rest work anonymously.
 | `elms_get_activity_stream` | Recent activity across the signed-in student's active ELMS (Canvas) courses: new announcements, discussion posts, grades and messages.                                                                             |
 | `elms_list_conversations`  | The signed-in student's ELMS (Canvas) Inbox: conversations with their subject, participants and last message.                                                                                                      |
 | `elms_get_conversation`    | One ELMS (Canvas) Inbox conversation with every message in it.                                                                                                                                                     |
+| `elms_calculate_grade`     | The signed-in student's grade in one ELMS (Canvas) course, broken down by assignment group, and the average needed on the remaining work to reach a target grade.                                                  |
 
 ### go (login)
 
